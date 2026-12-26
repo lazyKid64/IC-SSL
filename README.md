@@ -3,7 +3,11 @@
 Reproduction of Fan et al., *In-Context Semi-Supervised Learning* (ICLR 2026,
 [arXiv:2512.15934](https://arxiv.org/abs/2512.15934)), with six ablations that test the paper's explanations.
 
-**Status (27 Dec 2026):** setup, pre-registration and sanity checks. No figure of the paper is reproduced yet.
+**Status (27 Dec 2026):** setup, pre-registration, sanity checks and the classical half of A6.
+No figure of the paper is reproduced yet.
+
+The pre-registration was locked in commit [`56fe671`](https://github.com/lazyKid64/IC-SSL/blob/56fe67167e2f8494f3960c7e735d730ea6fd1fcc/PREREGISTRATION.md),
+before the first ablation was run.
 
 ## Set up
 
@@ -32,6 +36,11 @@ python sanity/check_labels.py       --code external/ICL_Semi --out results/sanit
 python sanity/check_eigenvectors.py --code external/ICL_Semi --out results/sanity
 python sanity/count_params.py       --code external/ICL_Semi --out results/sanity
 bash scripts/train_cylinder.sh 0    # full Fig. 4a run for one seed; meant for a GPU
+
+# A6: classical baselines (about a minute on a CPU)
+python ablations/a6_classical_baselines.py --code external/ICL_Semi --bank results/banks/cylinder.pt --out results/a6
+python ablations/plot_a6.py results/a6/cylinder_accuracy.csv
+python -m pytest tests
 ```
 
 On Kaggle, run `kaggle/train_cylinder.ipynb` instead: it does the setup, training and scoring for one seed.
@@ -42,5 +51,7 @@ On Kaggle, run `kaggle/train_cylinder.ipynb` instead: it does the setup, trainin
 
 - `PREREGISTRATION.md`: hypotheses and falsifying outcomes for A1-A6
 - `docs/paper_vs_code.md`: where the released code differs from the paper
+- `ablations/`: one script per ablation, plus the shared statistics
 - `kaggle/`: training notebook for a free Kaggle T4
+- `results/a6/`: accuracy of the classical methods and the Poisson-Laplace comparison
 - `results/sanity/`: numbers and figures from the sanity checks (`pilot_*` is the short 101 + 301 epoch cylinder run)

@@ -11,3 +11,7 @@ dependencies:
   - matplotlib
   - pandas
   - tqdm
+  - pytest
+  - pip
+  - pip: [graphlearning]   # only used to check our Poisson learning in tests/
+

@@ -91,3 +91,11 @@ def test_statistics():
         "lower",
         "inconclusive",
     ]
+
+
+@pytest.mark.parametrize("method", SPREADERS)
+def test_hidden_labels_are_never_used(method):
+    weights, labels = two_moons()
+    known = mark(60, range(8))
+    other = np.where(known, labels, 1 - labels)
+    assert (a6.predict(method, weights, labels, known) == a6.predict(method, weights, other, known)).all()
