@@ -1,4 +1,4 @@
-From 3dabaeb2a3cecfe50b07381b4055fb994d33f81e Mon Sep 17 00:00:00 2001
+From b6eaa63381f7a7fcfb43f723d6c624f936a5c731 Mon Sep 17 00:00:00 2001
 From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 19:47:28 +0000
 Subject: [PATCH 5/7] Drop the zero padding of raw coordinates to 1024 columns
@@ -9,7 +9,7 @@ Subject: [PATCH 5/7] Drop the zero padding of raw coordinates to 1024 columns
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/models/joint_model_image_modified.py b/models/joint_model_image_modified.py
-index 58b5f8a..48a8e4d 100644
+index 58b5f8a..d937ec6 100644
 --- a/models/joint_model_image_modified.py
 +++ b/models/joint_model_image_modified.py
 @@ -361,7 +361,7 @@ class EndToEndLapPEICLTransformer(nn.Module):
@@ -17,7 +17,7 @@ index 58b5f8a..48a8e4d 100644
          ).to(self.device)
          
 -        model_dim = self.model_dim = 1024
-+        model_dim = self.model_dim = raw_dim  # was 1024: zero padding only, same outputs and gradients
++        model_dim = self.model_dim = raw_dim  # coordinates only, no zero padding
          # self.model_dim = 0
          # 2) PE predictor (Transformer_E)
          self.pe_model = Transformer_E(

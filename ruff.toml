@@ -1,0 +1,6 @@
+line-length = 120
+extend-exclude = ["external"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E402"]  # check_eigenvectors.py must pick the matplotlib backend before importing pyplot

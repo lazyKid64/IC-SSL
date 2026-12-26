@@ -1,45 +1,45 @@
-"""Count registered parameters and those that receive a gradient from the training loss.
+"""Count registered parameters and those that receive a gradient from the classification loss.
 
-At initialisation many gradients are exactly zero because the value matrices start at zero, so all
-parameters are first moved by small random noise; what is still zero afterwards is unused.
+Many gradients are zero at initialisation only because the value matrices start at zero, so all
+parameters are first moved by small noise. Whatever still has a zero gradient is unused.
+
+Usage: python sanity/count_params.py --code external/ICL_Semi --out results/sanity
 """
-import argparse
-import csv
-import os
-import sys
 
 import torch
+from common import build_model, parse_args, unit_rows, write_csv
 
-p = argparse.ArgumentParser()
-p.add_argument("--code", required=True)
-p.add_argument("--out", required=True)
-a = p.parse_args()
-sys.path.insert(0, os.path.abspath(a.code))
-from models.joint_model_image_modified import EndToEndLapPEICLTransformer  # noqa: E402
+PAPER_TABLE_7 = {"lap_model": 2592, "pe_model": 7684, "icl_tf": 576}
+N_CONTEXTS, N_POINTS, N_LABELLED = 16, 100, 20
 
-torch.manual_seed(0)
-net = EndToEndLapPEICLTransformer(raw_dim=3, icl_type=2, use_ff=True, kernel="rbf")
-with torch.no_grad():
-    for q in net.parameters():
-        q.add_(0.01 * torch.randn_like(q))
-B = 16
-x, y = torch.randn(B, 100, 3), torch.randint(0, 2, (B, 100))
-order = torch.stack([torch.randperm(100) for _ in range(B)])
-ctx, qry = torch.arange(20).expand(B, 20), torch.arange(20, 100).expand(B, 80)
-feats = net(x)[1][:, :, -4:]
-net.icl_tf.train_step(feats / feats.norm(dim=2, keepdim=True), y, order, ctx, qry)[2].backward()
 
-paper = {"lap_model": 2592, "pe_model": 7684, "icl_tf": 576}
-rows = []
-for name, claimed in paper.items():
-    ps = list(getattr(net, name).parameters())
-    used = sum(int((q.grad != 0).sum()) for q in ps if q.grad is not None)
-    rows.append([name, claimed, sum(q.numel() for q in ps), used])
-rows.append(["total"] + [sum(r[i] for r in rows) for i in (1, 2, 3)])
-os.makedirs(a.out, exist_ok=True)
-with open(os.path.join(a.out, "param_count.csv"), "w", newline="") as f:
-    w = csv.writer(f)
-    w.writerow(["module", "paper_table_7", "registered", "receive_gradient"])
-    w.writerows(rows)
-for r in rows:
-    print(r)
+def main():
+    args = parse_args(__doc__)
+    torch.manual_seed(0)
+    model = build_model()
+    with torch.no_grad():
+        for p in model.parameters():
+            p.add_(0.01 * torch.randn_like(p))
+
+    points = torch.randn(N_CONTEXTS, N_POINTS, 3)
+    labels = torch.randint(0, 2, (N_CONTEXTS, N_POINTS))
+    order = torch.stack([torch.randperm(N_POINTS) for _ in range(N_CONTEXTS)])
+    position = torch.arange(N_POINTS).expand(N_CONTEXTS, -1)
+    features = unit_rows(model(points)[1][:, :, -4:])
+    query_loss = model.icl_tf.train_step(features, labels, order, position[:, :N_LABELLED], position[:, N_LABELLED:])[2]
+    query_loss.backward()
+
+    rows = []
+    for name, reported in PAPER_TABLE_7.items():
+        parameters = list(getattr(model, name).parameters())
+        registered = sum(p.numel() for p in parameters)
+        used = sum(p.grad.count_nonzero().item() for p in parameters if p.grad is not None)
+        rows.append([name, reported, registered, used])
+    rows.append(["total", *(sum(column) for column in list(zip(*rows, strict=True))[1:])])
+    for row in rows:
+        print(*row, sep="  ")
+    write_csv(args.out / "param_count.csv", ["module", "paper_table_7", "registered", "receive_gradient"], rows)
+
+
+if __name__ == "__main__":
+    main()

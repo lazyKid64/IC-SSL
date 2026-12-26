@@ -39,5 +39,4 @@ bash scripts/train_cylinder.sh 0    # full Fig. 4a run for one seed; meant for a
 
 - `PREREGISTRATION.md`: hypotheses and falsifying outcomes for A1-A6
 - `docs/paper_vs_code.md`: where the released code differs from the paper
-- `results/sanity/`: numbers and figures from the sanity checks
-- `report/`: progress reports
+- `results/sanity/`: numbers and figures from the sanity checks (`pilot_*` is the short 101 + 301 epoch cylinder run)

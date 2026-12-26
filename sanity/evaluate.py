@@ -1,86 +1,80 @@
-"""Score saved checkpoints on one fixed bank of unseen contexts.
+"""Score a checkpoint on a fixed bank of unseen contexts, for 3 to 39 labelled points out of 100.
 
-For each number of labelled points, the remaining points of every context are predicted.
-  E2E      raw coordinates through the whole Transformer
-  Eig+ICL  the ICL head on the exact bottom-4 Laplacian eigenvectors
-  Majority always predict the more common class among the labelled points
+Modes:
+  e2e       raw coordinates through the whole Transformer
+  eig       the ICL head on the exact bottom-4 Laplacian eigenvectors
+  majority  predict the more common class among the labelled points (no checkpoint used)
 
-Usage: python sanity/evaluate.py --code external/ICL_Semi --prefix <checkpoint prefix> --mode e2e \
-           --bank results/banks/cylinder.pt --out results/sanity/e2e.csv
+--prefix is the checkpoint path without the _lap.pth, _pe.pth and _icl.pth endings.
+
+Usage: python sanity/evaluate.py --code external/ICL_Semi --bank results/banks/cylinder.pt \\
+           --mode e2e --prefix <prefix> --out results/sanity/e2e.csv
 """
-import argparse
-import csv
-import os
-import sys
+
+from pathlib import Path
 
 import torch
+from common import SCRIPT_THRESHOLD, build_model, generate, parse_args, unit_rows, write_csv
 
-from check_labels import SCRIPT_THRESHOLD, generate
+LABEL_COUNTS = range(3, 40, 3)
+BANK_EPOCH = 200_000  # training uses epochs below 5,000 and the authors' validation uses 99,999
 
-LABEL_COUNTS = list(range(3, 40, 3))
 
-
-def load_bank(path, code, kind, threshold, n_contexts):
-    """Contexts plus one random point order each: the first m points of the order are the labelled ones."""
-    if os.path.exists(path):
-        return torch.load(path)
-    # epoch 200000 is never used in training (epochs 0-5000) or in the authors' validation (99999)
-    raw, _, y, *_, ev = generate(code, kind, threshold, n_contexts, epoch=200000)
-    g = torch.Generator().manual_seed(0)
-    order = torch.stack([torch.randperm(raw.shape[1], generator=g) for _ in range(n_contexts)])
-    bank = {"raw": raw, "y": y, "ev": ev, "order": order, "kind": kind, "threshold": threshold}
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+def load_bank(path, kind, n_contexts):
+    """Load the test contexts, or create them. The first m points of each `order` row are the labelled ones."""
+    if path.exists():
+        return torch.load(path, weights_only=True)
+    points, _, labels, _, eigenvectors = generate(kind, SCRIPT_THRESHOLD[kind], n_contexts, BANK_EPOCH)
+    rng = torch.Generator().manual_seed(0)
+    order = torch.stack([torch.randperm(points.shape[1], generator=rng) for _ in range(n_contexts)])
+    bank = {"points": points, "labels": labels, "eigenvectors": eigenvectors, "order": order}
+    path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(bank, path)
     return bank
 
 
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("--code", required=True)
-    p.add_argument("--prefix", help="checkpoint path without _lap.pth/_pe.pth/_icl.pth")
-    p.add_argument("--mode", choices=["e2e", "eig", "majority"], required=True)
-    p.add_argument("--manifold", default="cylinder")
-    p.add_argument("--bank", required=True)
-    p.add_argument("--contexts", type=int, default=1000)
-    p.add_argument("--out", required=True)
-    a = p.parse_args()
-    sys.path.insert(0, os.path.abspath(a.code))
-    bank = load_bank(a.bank, a.code, a.manifold, SCRIPT_THRESHOLD[a.manifold], a.contexts)
-    raw, y, order = bank["raw"], bank["y"], bank["order"]
-    B, n = y.shape
+def load_model(prefix):
+    model = build_model()
+    model.lap_model = torch.load(f"{prefix}_lap.pth", weights_only=False)
+    model.pe_model = torch.load(f"{prefix}_pe.pth", weights_only=False)
+    model.icl_tf = torch.load(f"{prefix}_icl.pth", weights_only=False)
+    return model.eval()
 
-    if a.mode != "majority":
-        from models.joint_model_image_modified import EndToEndLapPEICLTransformer
-        net = EndToEndLapPEICLTransformer(raw_dim=raw.shape[-1], icl_type=2, use_ff=True, kernel="rbf")
-        net.lap_model = torch.load(a.prefix + "_lap.pth", weights_only=False)
-        net.pe_model = torch.load(a.prefix + "_pe.pth", weights_only=False)
-        net.icl_tf = torch.load(a.prefix + "_icl.pth", weights_only=False)
-        net.eval()
-        with torch.no_grad():
-            if a.mode == "eig":
-                feats = bank["ev"]
-            else:
-                feats = torch.cat([net(x)[1][:, :, -4:] for x in raw.split(100)])
-        feats = feats / (feats.norm(dim=2, keepdim=True) + 1e-8)
+
+def majority_predictions(labels, order, m):
+    share = labels.gather(1, order[:, :m]).float().mean(dim=1, keepdim=True)
+    return (share > 0.5).long()
+
+
+@torch.no_grad()
+def main():
+    args = parse_args(__doc__, bank=None, mode=None, prefix="", manifold="cylinder", contexts=1000)
+    if args.mode not in ("e2e", "eig", "majority"):
+        raise SystemExit(f"unknown mode: {args.mode}")
+    bank = load_bank(Path(args.bank), args.manifold, args.contexts)
+    labels, order = bank["labels"], bank["order"]
+    position = torch.arange(labels.shape[1]).expand_as(labels)
+
+    if args.mode != "majority":
+        model = load_model(args.prefix)
+        if args.mode == "eig":
+            features = bank["eigenvectors"]
+        else:
+            features = torch.cat([model(batch)[1][:, :, -4:] for batch in bank["points"].split(100)])
+        features = unit_rows(features)
 
     rows = []
     for m in LABEL_COUNTS:
-        truth = y.gather(1, order[:, m:])
-        if a.mode == "majority":
-            pred = (y.gather(1, order[:, :m]).float().mean(1, keepdim=True) > 0.5).long().expand_as(truth)
+        truth = labels.gather(1, order[:, m:])
+        if args.mode == "majority":
+            predicted = majority_predictions(labels, order, m)
         else:
-            ctx = torch.arange(m).expand(B, m)
-            qry = torch.arange(m, n).expand(B, n - m)
-            with torch.no_grad():
-                pred = net.icl_tf.train_step(feats, y, order, ctx, qry)[4]
-        acc = (pred == truth).float().mean(1)
-        rows.append([a.mode, m, round(acc.mean().item(), 4), round(1.96 * acc.std().item() / B ** 0.5, 4)])
-        print(rows[-1])
-    os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
-    with open(a.out, "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["model", "labelled_points", "accuracy", "ci95_half_width"])
-        w.writerows(rows)
+            predicted = model.icl_tf.train_step(features, labels, order, position[:, :m], position[:, m:])[4]
+        accuracy = (predicted == truth).float().mean(dim=1)
+        half_width = 1.96 * accuracy.std().item() / len(accuracy) ** 0.5
+        rows.append([args.mode, m, round(accuracy.mean().item(), 4), round(half_width, 4)])
+        print(*rows[-1], sep="  ")
+    write_csv(args.out, ["model", "labelled_points", "accuracy", "ci95_half_width"], rows)
 
 
 if __name__ == "__main__":

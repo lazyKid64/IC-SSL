@@ -1,4 +1,4 @@
-From 08751e28f62d1f2f28e5e506e0e09d3dcfe5e302 Mon Sep 17 00:00:00 2001
+From de13537dad455a7cd752a93462db3ba7a2c108a8 Mon Sep 17 00:00:00 2001
 From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 19:44:01 +0000
 Subject: [PATCH 3/7] Run script/run_image.sh directly, without Slurm; allow
@@ -9,7 +9,7 @@ Subject: [PATCH 3/7] Run script/run_image.sh directly, without Slurm; allow
  1 file changed, 7 insertions(+), 20 deletions(-)
 
 diff --git a/script/run_image.sh b/script/run_image.sh
-index 1aaf7bc..79d95dc 100644
+index 1aaf7bc..06dd0b9 100644
 --- a/script/run_image.sh
 +++ b/script/run_image.sh
 @@ -1,23 +1,10 @@
@@ -34,7 +34,7 @@ index 1aaf7bc..79d95dc 100644
  
 -# Get SLURM array task ID
 -SLURM_ARRAY_TASK_ID=${SLURM_ARRAY_TASK_ID:-0}
-+# Model seed (was the Slurm array index)
++# Model seed
 +SLURM_ARRAY_TASK_ID=${MODEL_SEED:-${SLURM_ARRAY_TASK_ID:-0}}
  
  # Configuration parameters derived from command line arguments
