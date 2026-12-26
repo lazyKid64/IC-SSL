@@ -1,7 +1,7 @@
 From de13537dad455a7cd752a93462db3ba7a2c108a8 Mon Sep 17 00:00:00 2001
 From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 19:44:01 +0000
-Subject: [PATCH 3/7] Run script/run_image.sh directly, without Slurm; allow
+Subject: [PATCH 3/8] Run script/run_image.sh directly, without Slurm; allow
  short runs via env vars
 
 ---

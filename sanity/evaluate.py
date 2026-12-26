@@ -34,10 +34,11 @@ def load_bank(path, kind, n_contexts):
 
 
 def load_model(prefix):
+    """Load a checkpoint on the CPU, whichever device it was trained on."""
     model = build_model()
-    model.lap_model = torch.load(f"{prefix}_lap.pth", weights_only=False)
-    model.pe_model = torch.load(f"{prefix}_pe.pth", weights_only=False)
-    model.icl_tf = torch.load(f"{prefix}_icl.pth", weights_only=False)
+    for name, module in [("lap", model.lap_model), ("pe", model.pe_model), ("icl", model.icl_tf)]:
+        saved = torch.load(f"{prefix}_{name}.pth", map_location="cpu", weights_only=False)
+        module.load_state_dict(saved.state_dict())
     return model.eval()
 
 

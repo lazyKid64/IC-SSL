@@ -1,7 +1,7 @@
 From c00531f8e8ace5724548b5659a6f191818571583 Mon Sep 17 00:00:00 2001
 From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 19:44:01 +0000
-Subject: [PATCH 2/7] Fall back to CPU when there is no NVIDIA GPU
+Subject: [PATCH 2/8] Fall back to CPU when there is no NVIDIA GPU
 
 ---
  data/icl.py                                 | 4 ++--

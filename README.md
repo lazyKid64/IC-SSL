@@ -23,6 +23,7 @@ The authors' repository has no licence file, so their code is fetched and patche
 | 0005 | Removes zero padding of the coordinates to 1,024 columns | No: outputs and gradients are identical |
 | 0006 | Vectorises the k-NN graph loops | No: generated data are identical |
 | 0007 | Uses the label threshold given on the command line | **Yes**, see `docs/paper_vs_code.md` |
+| 0008 | Generates batches in a temporary folder; saves the last epoch of each stage | No: data are identical, only the order of random draws differs |
 
 ## Run
 
@@ -33,10 +34,13 @@ python sanity/count_params.py       --code external/ICL_Semi --out results/sanit
 bash scripts/train_cylinder.sh 0    # full Fig. 4a run for one seed; meant for a GPU
 ```
 
+On Kaggle, run `kaggle/train_cylinder.ipynb` instead: it does the setup, training and scoring for one seed.
+
 `sanity/evaluate.py` scores a checkpoint on a fixed bank of 1,000 unseen contexts.
 
 ## Files
 
 - `PREREGISTRATION.md`: hypotheses and falsifying outcomes for A1-A6
 - `docs/paper_vs_code.md`: where the released code differs from the paper
+- `kaggle/`: training notebook for a free Kaggle T4
 - `results/sanity/`: numbers and figures from the sanity checks (`pilot_*` is the short 101 + 301 epoch cylinder run)

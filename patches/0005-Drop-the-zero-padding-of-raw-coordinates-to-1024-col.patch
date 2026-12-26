@@ -1,7 +1,7 @@
 From b6eaa63381f7a7fcfb43f723d6c624f936a5c731 Mon Sep 17 00:00:00 2001
 From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 19:47:28 +0000
-Subject: [PATCH 5/7] Drop the zero padding of raw coordinates to 1024 columns
+Subject: [PATCH 5/8] Drop the zero padding of raw coordinates to 1024 columns
  (same outputs, about 3x faster)
 
 ---

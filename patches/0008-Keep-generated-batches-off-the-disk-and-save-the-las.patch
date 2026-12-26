@@ -1,0 +1,92 @@
+From 34ebdc1e04398458ccb988830581343fcf61ddef Mon Sep 17 00:00:00 2001
+From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 21:28:56 +0000
+Subject: [PATCH 8/8] Keep generated batches off the disk and save the last
+ epoch of each stage
+
+Batches are generated on the CPU in a temporary folder, then moved to the model's device.
+---
+ train_image.py | 21 ++++++++++++++-------
+ 1 file changed, 14 insertions(+), 7 deletions(-)
+
+diff --git a/train_image.py b/train_image.py
+index 97d1e24..9a0d730 100644
+--- a/train_image.py
++++ b/train_image.py
+@@ -6,6 +6,7 @@
+ # Cell 1: Import Libraries and Define Helper Functions
+ import csv
+ import re
++import tempfile
+ import time
+ import torch
+ from torch import nn
+@@ -1343,6 +1344,16 @@ def random_reorder_data_simple(raw_data, real_lap, labels_tensor, real_adj, labe
+ CKPT_EVERY = int(os.environ.get("CKPT_EVERY", 250))
+ 
+ 
++def generate_batch(device, **settings):
++    """Generate one batch on the CPU, then move it to `device`.
++
++    The generators write every batch to disk. A temporary folder keeps a full run from filling it.
++    """
++    with tempfile.TemporaryDirectory() as folder:
++        batch = get_or_generate(device=torch.device("cpu"), data_dir=folder, **settings)
++    return tuple(item.to(device) if torch.is_tensor(item) else item for item in batch)
++
++
+ def log_epoch(path, row):
+     """Append one row to a CSV log; epoch 0 starts a new file."""
+     first = row["epoch"] == 0
+@@ -1510,8 +1521,7 @@ def train_end_to_end_lap_pe_icl(
+         epoch_start = time.time()
+         if epoch % 1 == 0:
+             # Get or generate data for raw data, Laplacian, and adjacency
+-            data_cache_dir = DATA_CONFIG['data_cache_dir']
+-            raw_data, real_lap, labels_tensor, real_adj,labeled_indices, context_indices, query_indices, real_ev = get_or_generate(
++            raw_data, real_lap, labels_tensor, real_adj,labeled_indices, context_indices, query_indices, real_ev = generate_batch(
+                 epoch=epoch % args.dataset_size,  # Using new data for each epoch
+                 batch_size=batch_size,
+                 n_samples=n_samples,
+@@ -1521,7 +1531,6 @@ def train_end_to_end_lap_pe_icl(
+                 label_percent=label_percent,
+                 context_size=context_size,
+                 k_feat=k_feat,
+-                data_dir=data_cache_dir,
+                 force=force,
+                 data_type=args.data_type,
+                 add_noises=args.add_noises,
+@@ -1757,7 +1766,7 @@ def train_end_to_end_lap_pe_icl(
+                 "positive_fraction": labels_tensor.float().mean().item(),
+                 "seconds": time.time() - epoch_start,
+             })
+-            if epoch > 0 and epoch % CKPT_EVERY == 0:
++            if (epoch > 0 and epoch % CKPT_EVERY == 0) or epoch == n_epochs - 1:
+                 unwrapped = model.module if hasattr(model, 'module') else model
+                 unwrapped.save_model(f"{save_path}_epoch{epoch}")
+ 
+@@ -1993,7 +2002,6 @@ def test_end_to_end_lap_pe_icl_only(
+     # For each context size
+     for ctx_size in context_sizes_list:
+         context_size = ctx_size
+-        data_cache_dir = DATA_CONFIG['data_cache_dir']
+         test_seed_list = list(range(test_seed, test_seed + test_samples))
+         
+         # Initialize accumulator for average calculation
+@@ -2004,7 +2012,7 @@ def test_end_to_end_lap_pe_icl_only(
+             # Convert to epoch-like numbering for PE similarity testing
+             simulated_epoch = train_epoch
+             # Get or generate data
+-            raw_data, real_lap, labels_tensor, real_adj, labeled_indices, context_indices, query_indices, real_ev = get_or_generate(
++            raw_data, real_lap, labels_tensor, real_adj, labeled_indices, context_indices, query_indices, real_ev = generate_batch(
+                 epoch=epoch,
+                 batch_size=batch_size,
+                 n_samples=n_samples,
+@@ -2014,7 +2022,6 @@ def test_end_to_end_lap_pe_icl_only(
+                 label_percent=label_percent,
+                 context_size=args.context_size,
+                 k_feat=k_feat,
+-                data_dir=data_cache_dir,
+                 force=force,
+                 data_type=args.data_type,
+                 add_noises=args.add_noises,
