@@ -76,4 +76,50 @@ These change *how* the ablations are done, not what they predict.
 
 ## Amendments
 
-None.
+### 27 December 2026, before any ablation was run
+
+I checked the plan against the literature. These fixes replace the lines they name; everything else stands.
+What I had already seen by then: the label and eigenvector checks, the short cylinder training run, and the
+paper's own results, including the unseen-shape tables in its App. F.3.
+
+**All ablations**
+- *Same* means the whole 95 % CI of the difference lies within ±3 accuracy points. This is what "stays flat",
+  "matches" and "no drop" mean above. A CI that is neither clearly different nor *same* is **inconclusive**.
+- A result counts as supported or falsified only if all three seeds agree in sign. With one seed it is *suggestive*.
+- Each ablation has one main number. Results per label ratio are secondary and get the Holm correction.
+
+**A1.** An RBF classifier can build the 5th eigenvector out of the first four, which hides the cliff. So the test
+reads E2E's features with *linear* logistic regression. Reference curves: exact 4 eigenvectors with a linear and
+with an RBF classifier, and an RBF classifier on raw coordinates. Eigenvector 1 is the trivial one, so k = 4
+covers j = 2, 3, 4.
+
+**A2.** Reference curve: real block power iteration from the same starting features. A pass is described as
+"consistent with power iteration", because other solvers also do worse at small eigengaps.
+
+**A3.** Influence does not fall linearly with distance, so R² is replaced by Spearman's rank correlation, computed
+per context. Main number: correlation with geodesic distance minus correlation with straight-line distance, on
+the Swiss roll with shuffled points. *Same* means within ±0.05.
+
+**A4.** (a) Noise also looks unfamiliar to the model, so a second arm replaces the same points by fresh points from
+the same surface. Main number: accuracy with fresh points minus accuracy with noise at ρ = 0.75. RBF-LR never sees
+unlabelled points, so its flat line is not evidence. (b) Both models are tested on both kinds of input. Main number:
+full model on real contexts minus noise-trained model on noise contexts, at 3-15 % labels.
+
+**A5.** The hypothesis "cylinder only" was wrong: in App. F.3 the unseen-shape model also wins on the sphere and torus.
+Several of those scores are close to always guessing the larger class under the ignored 0.5 threshold.
+- **New hypothesis:** with the same label threshold for both models, the cylinder advantage shrinks to *same* in
+  balanced accuracy.
+- **Falsified if:** the unseen-shape model is still better on the cylinder, with a CI that excludes zero.
+- The constant-guess accuracy is shown in every plot. The alignment link stays exploratory.
+
+**A6.** Label propagation (Zhu and Ghahramani) and Laplace learning have the same solution, so they are one method
+here. Label spreading (Zhou et al., α = 0.99) is added as a separate one.
+- Main graph: 6 nearest neighbours by straight-line distance, same edge weights as the authors. Their geodesic
+  graph is also reported.
+- Poisson against Laplace is tested at 2, 3 and 5 labels, redrawing the labelled points until both classes appear.
+  Main number: the mean difference over these counts. At 1 label every method predicts the only class it has seen.
+  At all other counts the labelled points are drawn at random, as in the paper.
+- **Falsified if:** Laplace is better with a CI that excludes zero. The published gain is on graphs of 70,000 points,
+  so *same* or inconclusive on 100 points is a real possibility.
+- Label propagation *matches or beats* E2E if the CI of E2E minus label propagation lies below +3 points.
+- A graph piece with no labelled point gets the most common label. Results on connected graphs only are also given.
