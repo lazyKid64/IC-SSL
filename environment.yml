@@ -1,0 +1,13 @@
+name: icssl
+channels: [conda-forge]
+dependencies:
+  - python=3.10
+  - pytorch=2.5.1   # CPU build used for the checks; on Kaggle use the preinstalled CUDA build
+  - torchvision
+  - numpy
+  - scipy
+  - scikit-learn
+  - networkx
+  - matplotlib
+  - pandas
+  - tqdm

@@ -1,0 +1,79 @@
+From aa63765f4db777eb66a10e05f3049f1d0d054d4b Mon Sep 17 00:00:00 2001
+From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 19:44:01 +0000
+Subject: [PATCH 1/7] Replace hard-coded /work cluster paths with an ICSSL_ROOT
+ folder
+
+---
+ config/default_config.py | 26 +++++++++++++++-----------
+ train_image.py           |  2 +-
+ 2 files changed, 16 insertions(+), 12 deletions(-)
+
+diff --git a/config/default_config.py b/config/default_config.py
+index aef8a1a..bb8e222 100644
+--- a/config/default_config.py
++++ b/config/default_config.py
+@@ -1,6 +1,10 @@
+ """
+ Default configuration parameters for spectral learning models.
+ """
++import os
++
++# Everything the code writes goes under this folder (set ICSSL_ROOT to move it).
++ICSSL_ROOT = os.environ.get("ICSSL_ROOT", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "runs"))
+ 
+ # Data generation parameters
+ DATA_CONFIG = {
+@@ -11,8 +15,8 @@ DATA_CONFIG = {
+     "seed": 42,
+     "test_seed": 999,
+     "raw_dim": 3,
+-    "cache_dir": "/work/jf381/new_data/cache",
+-    "data_cache_dir": "/work/jf381/new_data/data_cache"
++    "cache_dir": os.path.join(ICSSL_ROOT, "cache"),
++    "data_cache_dir": os.path.join(ICSSL_ROOT, "data_cache")
+ }
+ 
+ # Laplacian prediction model parameters
+@@ -95,18 +99,18 @@ TEST_MODES = {
+ 
+ # Paths for saving/loading models
+ MODEL_PATHS = {
+-    "lap_model": "/work/jf381/data/new_models_5_31/saved/lap_model.pth",
+-    "pe_model": "/work/jf381/data/new_models_5_31/saved/pe_model.pth",
+-    "icl_model_exact": "/work/jf381/data/new_models_5_31/saved/icl_model_exact.pth",
+-    "icl_model_predicted": "/work/jf381/data/new_models_5_31/saved/icl_model_predicted.pth",
+-    "end_to_end_model": "/work/jf381/data/new_models_5_31/saved/end_to_end_model",
+-    "end_to_end_model_finetune": "/work/jf381/data/new_models_5_31/saved/end_to_end_model_finetune",
++    "lap_model": os.path.join(ICSSL_ROOT, "saved/lap_model.pth"),
++    "pe_model": os.path.join(ICSSL_ROOT, "saved/pe_model.pth"),
++    "icl_model_exact": os.path.join(ICSSL_ROOT, "saved/icl_model_exact.pth"),
++    "icl_model_predicted": os.path.join(ICSSL_ROOT, "saved/icl_model_predicted.pth"),
++    "end_to_end_model": os.path.join(ICSSL_ROOT, "saved/end_to_end_model"),
++    "end_to_end_model_finetune": os.path.join(ICSSL_ROOT, "saved/end_to_end_model_finetune"),
+ }
+ # 5_7
+ 
+ # Paths for saving results
+ RESULTS_PATHS  = {
+-    "log_dir": "/work/jf381/new_data/logs",
+-    "figure_dir": "/work/jf381/new_data/figures",
+-    "cache_dir": "/work/jf381/new_data/cache",
++    "log_dir": os.path.join(ICSSL_ROOT, "logs"),
++    "figure_dir": os.path.join(ICSSL_ROOT, "figures"),
++    "cache_dir": os.path.join(ICSSL_ROOT, "cache"),
+ }
+\ No newline at end of file
+diff --git a/train_image.py b/train_image.py
+index 9a39f1a..d346440 100644
+--- a/train_image.py
++++ b/train_image.py
+@@ -1861,7 +1861,7 @@ def test_end_to_end_lap_pe_icl_only(
+     factor = args.factor
+     
+     # Create results directory
+-    results_dir = "/work/jf381/code/code/icl_cache"
++    results_dir = os.path.join(RESULTS_PATHS["log_dir"], "pe_similarity")
+     os.makedirs(results_dir, exist_ok=True)
+     
+     # Prepare JSON file path

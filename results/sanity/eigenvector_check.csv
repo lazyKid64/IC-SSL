@@ -1,0 +1,6 @@
+manifold,contexts,roughness_ev2,roughness_ev3,roughness_ev4,roughness_mean_ev2_4,share_disconnected_graphs,median_components,max_components,median_eigengap_4_5,p10_eigengap_4_5
+sphere,200,0.24,0.262,0.288,0.263,0.0,1,1,0.01422,0.00608
+cylinder,200,0.238,0.253,0.292,0.261,0.005,1,2,0.00965,0.00359
+cone,200,0.104,0.141,0.182,0.143,0.07,1,3,0.0249,0.01236
+torus,200,0.417,0.417,0.427,0.42,0.0,1,1,0.00105,0.00031
+swiss_roll,200,0.092,0.108,0.137,0.112,0.24,1,4,0.01358,0.00802

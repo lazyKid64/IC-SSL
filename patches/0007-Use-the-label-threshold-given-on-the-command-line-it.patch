@@ -1,0 +1,25 @@
+From ad1c55a602c93209d63220d42fe7ab8590f7a02c Mon Sep 17 00:00:00 2001
+From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 19:47:28 +0000
+Subject: [PATCH 7/7] Use the label threshold given on the command line (it was
+ ignored)
+
+---
+ data/product_manifold.py | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/data/product_manifold.py b/data/product_manifold.py
+index 3a728c7..c1fb0b2 100644
+--- a/data/product_manifold.py
++++ b/data/product_manifold.py
+@@ -264,6 +264,10 @@ def get_or_generate_data_product(
+             param_suffix += f"_coneAngleRange_{args.min_cone_angle:.4f}_{args.max_cone_angle:.4f}"
+         if hasattr(args, 'target_ratio') and args.target_ratio is not None:
+             target_ratio = args.target_ratio
++        # The runner sets args.prod_threshold from --*_manifold_threshold, but it was never read
++        # here, so every run silently used the 0.5 default below.
++        if prod_threshold is None and target_ratio is None:
++            prod_threshold = getattr(args, 'prod_threshold', None)
+         if hasattr(args, 'correct_adj') and args.correct_adj is not None:
+             param_suffix += f"_correct_adj_{args.correct_adj}"
+ 

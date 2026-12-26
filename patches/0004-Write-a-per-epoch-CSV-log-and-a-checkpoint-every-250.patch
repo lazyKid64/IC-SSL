@@ -1,0 +1,51 @@
+From b83fc0d8b93ccd72af9373453ec6ad26b04cebca Mon Sep 17 00:00:00 2001
+From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 19:44:02 +0000
+Subject: [PATCH 4/7] Write a per-epoch CSV log and a checkpoint every 250
+ epochs
+
+---
+ train_image.py | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/train_image.py b/train_image.py
+index d346440..7aca2c7 100644
+--- a/train_image.py
++++ b/train_image.py
+@@ -5,6 +5,7 @@
+ 
+ # Cell 1: Import Libraries and Define Helper Functions
+ import re
++import time
+ import torch
+ from torch import nn
+ from matplotlib import pyplot as plt
+@@ -1491,6 +1492,7 @@ def train_end_to_end_lap_pe_icl(
+     icl_losses_log = []
+     icl_acc_log = []
+     for epoch in range(n_epochs):
++        epoch_start = time.time()
+         if epoch % 1 == 0:
+             # Get or generate data for raw data, Laplacian, and adjacency
+             data_cache_dir = DATA_CONFIG['data_cache_dir']
+@@ -1728,6 +1730,20 @@ def train_end_to_end_lap_pe_icl(
+         icl_losses_log.append(icl_query_loss.item())
+         icl_acc_log.append(icl_query_acc.item())
+         
++        # Per-epoch log and periodic checkpoints (added for the reproduction)
++        if save_path is not None:
++            os.makedirs(os.path.dirname(save_path), exist_ok=True)
++            log_row = [epoch, sample_ctx, total_loss.item(), lap_loss.item(), pe_loss.item(),
++                       icl_query_loss.item(), icl_query_acc.item(), labels_tensor.float().mean().item(),
++                       time.time() - epoch_start]
++            with open(f"{save_path}_log.csv", "w" if epoch == 0 else "a") as f:
++                if epoch == 0:
++                    f.write("epoch,n_context,total_loss,lap_loss,pe_loss,icl_query_loss,icl_query_acc,positive_fraction,seconds\n")
++                f.write(",".join(str(v) for v in log_row) + "\n")
++            ckpt_every = int(os.environ.get("CKPT_EVERY", 250))
++            if epoch > 0 and epoch % ckpt_every == 0:
++                (model.module if hasattr(model, 'module') else model).save_model(f"{save_path}_epoch{epoch}")
++
+         # Report progress
+         if epoch % 100 == 0:
+             print(f"Epoch {epoch:03d} | Total: {total_loss.item():.4f} | Lap: {lap_loss.item():.4f} | "

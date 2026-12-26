@@ -1,0 +1,68 @@
+From c00531f8e8ace5724548b5659a6f191818571583 Mon Sep 17 00:00:00 2001
+From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 19:44:01 +0000
+Subject: [PATCH 2/7] Fall back to CPU when there is no NVIDIA GPU
+
+---
+ data/icl.py                                 | 4 ++--
+ data/transformer_rbf_test_simple_success.py | 2 +-
+ models/icl.py                               | 4 ++--
+ 3 files changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/data/icl.py b/data/icl.py
+index 1c7d33b..4e2abed 100644
+--- a/data/icl.py
++++ b/data/icl.py
+@@ -358,7 +358,7 @@ class InContextClassifier_Ori(nn.Module):
+     def __init__(self, n_layers=2, n_categories=2, kernel='linear', pe_dim=4, use_ff=False, n_outputs=5,heads=1,use_ct=False,ff_hidden_size=10,num_ff_layers=2,shared_weights=False,one_hot_em=False):
+         super().__init__()
+         # Basic settings
+-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cuda")
++        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+         self.n_layers = n_layers
+         self.pe_dim = pe_dim
+         self.n_categories = n_categories
+@@ -924,7 +924,7 @@ class InContextClassifier_Ori_Reset_Layers(nn.Module):
+     def __init__(self, n_layers=2, n_categories=2, kernel='linear', pe_dim=4, use_ff=False, n_outputs=5,heads=1,use_ct=False,ff_hidden_size=10,num_ff_layers=2,shared_weights=False,one_hot_em=False,init_seed=0):
+         super().__init__()
+         # Basic settings
+-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cuda")
++        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+         self.n_layers = n_layers
+         self.pe_dim = pe_dim
+         self.n_categories = n_categories
+diff --git a/data/transformer_rbf_test_simple_success.py b/data/transformer_rbf_test_simple_success.py
+index a1703cc..2636ae5 100644
+--- a/data/transformer_rbf_test_simple_success.py
++++ b/data/transformer_rbf_test_simple_success.py
+@@ -343,7 +343,7 @@ def try_call_test_fn(fn, *args, **kwargs):
+ class ArchitectureTester:
+     def __init__(self, args, device=None):
+         self.args = args
+-        self.device = torch.device("cuda")
++        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+         self.n_samples = args.n_samples
+         self.batch_size = args.batch_size
+         self.raw_dim = args.raw_dim
+diff --git a/models/icl.py b/models/icl.py
+index 665086c..f4fcd07 100644
+--- a/models/icl.py
++++ b/models/icl.py
+@@ -358,7 +358,7 @@ class InContextClassifier_Ori(nn.Module):
+     def __init__(self, n_layers=2, n_categories=2, kernel='linear', pe_dim=4, use_ff=False, n_outputs=5,heads=1,use_ct=False,ff_hidden_size=10,num_ff_layers=2,shared_weights=False,one_hot_em=False):
+         super().__init__()
+         # Basic settings
+-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cuda")
++        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+         self.n_layers = n_layers
+         self.pe_dim = pe_dim
+         self.n_categories = n_categories
+@@ -924,7 +924,7 @@ class InContextClassifier_Ori_Reset_Layers(nn.Module):
+     def __init__(self, n_layers=2, n_categories=2, kernel='linear', pe_dim=4, use_ff=False, n_outputs=5,heads=1,use_ct=False,ff_hidden_size=10,num_ff_layers=2,shared_weights=False,one_hot_em=False,init_seed=0):
+         super().__init__()
+         # Basic settings
+-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cuda")
++        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+         self.n_layers = n_layers
+         self.pe_dim = pe_dim
+         self.n_categories = n_categories

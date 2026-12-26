@@ -1,0 +1,123 @@
+From 4f689560ca1cc5dcc88d7768258ade69fdf14a68 Mon Sep 17 00:00:00 2001
+From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 19:47:28 +0000
+Subject: [PATCH 6/7] Vectorise the k-NN graph loops in the data generators
+ (same output)
+
+---
+ data/FlatTorus.py        | 7 +++----
+ data/Sphere.py           | 7 +++----
+ data/cone.py             | 7 +++----
+ data/cylinder.py         | 7 +++----
+ data/product_manifold.py | 7 +++----
+ data/swiss_roll.py       | 7 +++----
+ 6 files changed, 18 insertions(+), 24 deletions(-)
+
+diff --git a/data/FlatTorus.py b/data/FlatTorus.py
+index a7c8256..978f7ea 100644
+--- a/data/FlatTorus.py
++++ b/data/FlatTorus.py
+@@ -385,10 +385,9 @@ def generate_small_torus_in_3d(n_samples=100, scale_rbf=10, k_nn=6, seed=0, devi
+     
+     idx_topk = smallest_k_indices(A_rbf, k_nn)
+     adjacency = torch.zeros((n_samples, n_samples), device=device)
+-    for i in range(n_samples):
+-        for j in idx_topk[i]:
+-            adjacency[i, j] = A_rbf[i, j]
+-            adjacency[j, i] = A_rbf[j, i]
++    neighbours = torch.zeros((n_samples, n_samples), dtype=torch.bool, device=device)
++    neighbours.scatter_(1, idx_topk, True)
++    adjacency = torch.where(neighbours | neighbours.T, A_rbf, adjacency)
+     
+     deg = adjacency.sum(dim=1)
+     deg[deg < 1e-10] = 1e-10
+diff --git a/data/Sphere.py b/data/Sphere.py
+index 2f78641..2bf1e22 100644
+--- a/data/Sphere.py
++++ b/data/Sphere.py
+@@ -414,10 +414,9 @@ def generate_small_sphere_in_3d(n_samples=100, scale_rbf=10, k_nn=6, seed=0, dev
+     # Build k-NN graph
+     idx_topk = smallest_k_indices(A_rbf, k_nn)  # shape [n_samples, k_nn]
+     adjacency = torch.zeros((n_samples, n_samples), device=device)
+-    for i in range(n_samples):
+-        for j in idx_topk[i]:
+-            adjacency[i, j] = A_rbf[i, j]
+-            adjacency[j, i] = A_rbf[j, i]  # Ensure symmetry
++    neighbours = torch.zeros((n_samples, n_samples), dtype=torch.bool, device=device)
++    neighbours.scatter_(1, idx_topk, True)
++    adjacency = torch.where(neighbours | neighbours.T, A_rbf, adjacency)
+ 
+     # Compute normalized Laplacian: L = I - D^(-1/2) A D^(-1/2)
+     deg = adjacency.sum(dim=1)
+diff --git a/data/cone.py b/data/cone.py
+index 051e699..e954cfd 100644
+--- a/data/cone.py
++++ b/data/cone.py
+@@ -405,10 +405,9 @@ def generate_small_cone_in_3d(n_samples=100, scale_rbf=10, k_nn=6, seed=0, devic
+     
+     idx_topk = smallest_k_indices(A_rbf, k_nn)
+     adjacency = torch.zeros((n_samples, n_samples), device=device)
+-    for i in range(n_samples):
+-        for j in idx_topk[i]:
+-            adjacency[i, j] = A_rbf[i, j]
+-            adjacency[j, i] = A_rbf[j, i]
++    neighbours = torch.zeros((n_samples, n_samples), dtype=torch.bool, device=device)
++    neighbours.scatter_(1, idx_topk, True)
++    adjacency = torch.where(neighbours | neighbours.T, A_rbf, adjacency)
+     
+     deg = adjacency.sum(dim=1)
+     deg[deg < 1e-10] = 1e-10
+diff --git a/data/cylinder.py b/data/cylinder.py
+index fd96db8..61ed08b 100644
+--- a/data/cylinder.py
++++ b/data/cylinder.py
+@@ -475,10 +475,9 @@ def generate_small_cylinder_in_3d(n_samples=100, scale_rbf=10, k_nn=6, seed=0, d
+     # Build k-NN graph
+     idx_topk = smallest_k_indices(A_rbf, k_nn)  # shape [n_samples, k_nn]
+     adjacency = torch.zeros((n_samples, n_samples), device=device)
+-    for i in range(n_samples):
+-        for j in idx_topk[i]:
+-            adjacency[i, j] = A_rbf[i, j]
+-            adjacency[j, i] = A_rbf[j, i]  # Ensure symmetry
++    neighbours = torch.zeros((n_samples, n_samples), dtype=torch.bool, device=device)
++    neighbours.scatter_(1, idx_topk, True)
++    adjacency = torch.where(neighbours | neighbours.T, A_rbf, adjacency)
+ 
+     # Compute normalized Laplacian: L = I - D^(-1/2) A D^(-1/2)
+     deg = adjacency.sum(dim=1)
+diff --git a/data/product_manifold.py b/data/product_manifold.py
+index 1df44cb..3a728c7 100644
+--- a/data/product_manifold.py
++++ b/data/product_manifold.py
+@@ -427,10 +427,9 @@ def get_or_generate_data_product(
+ 
+                 if hasattr(args, 'correct_adj') and args.correct_adj is not None:
+                     idx_k = smallest_k_indices(A, k_nn)
+-                    for i in range(n_samples):
+-                        for j in idx_k[i]:
+-                            adj[i, j] = A[i, j]
+-                            adj[j, i] = A[j, i]
++                    neighbours = torch.zeros((n_samples, n_samples), dtype=torch.bool, device=device)
++                    neighbours.scatter_(1, idx_k, True)
++                    adj = torch.where(neighbours | neighbours.T, A, adj)
+                 else:
+                     row_indices = torch.arange(n_samples, device=device).unsqueeze(1).expand(-1, k_nn)
+                     adj[row_indices, idx] = A[row_indices, idx]
+diff --git a/data/swiss_roll.py b/data/swiss_roll.py
+index 21b5390..3120311 100644
+--- a/data/swiss_roll.py
++++ b/data/swiss_roll.py
+@@ -405,10 +405,9 @@ def generate_small_swiss_roll_in_3d(n_samples=100, scale_rbf=10, k_nn=6, seed=0,
+     # Build k-NN graph
+     idx_topk = smallest_k_indices(A_rbf, k_nn)  # shape [n_samples, k_nn]
+     adjacency = torch.zeros((n_samples, n_samples), device=device)
+-    for i in range(n_samples):
+-        for j in idx_topk[i]:
+-            adjacency[i, j] = A_rbf[i, j]
+-            adjacency[j, i] = A_rbf[j, i]  # Ensure symmetry
++    neighbours = torch.zeros((n_samples, n_samples), dtype=torch.bool, device=device)
++    neighbours.scatter_(1, idx_topk, True)
++    adjacency = torch.where(neighbours | neighbours.T, A_rbf, adjacency)
+ 
+     # Compute normalized Laplacian: L = I - D^(-1/2) A D^(-1/2)
+     deg = adjacency.sum(dim=1)

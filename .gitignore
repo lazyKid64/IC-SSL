@@ -1,0 +1,9 @@
+external/
+runs/
+results/banks/
+__pycache__/
+*.pyc
+*.pth
+*.aux
+*.log
+*.out
