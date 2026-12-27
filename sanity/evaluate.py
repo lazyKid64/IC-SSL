@@ -5,6 +5,7 @@ Modes:
   eig       the ICL head on the exact bottom-4 Laplacian eigenvectors
   majority  predict the more common class among the labelled points (no checkpoint used)
 
+Accuracies per context are saved next to --out as .npy, for paired comparisons.
 --prefix is the checkpoint path without the _lap.pth, _pe.pth and _icl.pth endings.
 
 Usage: python sanity/evaluate.py --code external/ICL_Semi --bank results/banks/cylinder.pt \\
@@ -13,6 +14,7 @@ Usage: python sanity/evaluate.py --code external/ICL_Semi --bank results/banks/c
 
 from pathlib import Path
 
+import numpy as np
 import torch
 from common import SCRIPT_THRESHOLD, build_model, generate, parse_args, unit_rows, write_csv
 
@@ -64,7 +66,7 @@ def main():
             features = torch.cat([model(batch)[1][:, :, -4:] for batch in bank["points"].split(100)])
         features = unit_rows(features)
 
-    rows = []
+    rows, per_context = [], []
     for m in LABEL_COUNTS:
         truth = labels.gather(1, order[:, m:])
         if args.mode == "majority":
@@ -72,10 +74,12 @@ def main():
         else:
             predicted = model.icl_tf.train_step(features, labels, order, position[:, :m], position[:, m:])[4]
         accuracy = (predicted == truth).float().mean(dim=1)
+        per_context.append(accuracy.numpy())
         half_width = 1.96 * accuracy.std().item() / len(accuracy) ** 0.5
         rows.append([args.mode, m, round(accuracy.mean().item(), 4), round(half_width, 4)])
         print(*rows[-1], sep="  ")
     write_csv(args.out, ["model", "labelled_points", "accuracy", "ci95_half_width"], rows)
+    np.save(args.out.with_suffix(".npy"), np.stack(per_context, axis=1))
 
 
 if __name__ == "__main__":

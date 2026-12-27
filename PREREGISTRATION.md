@@ -123,3 +123,13 @@ here. Label spreading (Zhou et al., α = 0.99) is added as a separate one.
   so *same* or inconclusive on 100 points is a real possibility.
 - Label propagation *matches or beats* E2E if the CI of E2E minus label propagation lies below +3 points.
 - A graph piece with no labelled point gets the most common label. Results on connected graphs only are also given.
+
+### 27 December 2026, after the first T4 run and the classical half of A6
+
+The first full cylinder run (seed 0) broke down at epoch 2051 of 3001: the numbers inside the Laplacian module
+overflowed on one batch, the gradient became NaN, and the authors' code still applied it. All later weights are NaN.
+- The training code now skips an update whose gradient is not finite (patch 0009). Finite updates are unchanged.
+- All three seeds are trained again with this patch, and their last epoch is used. The number of skipped updates is
+  reported for each seed.
+- The broken run stays in the repo as `results/fig4a/run1_*`. Its last healthy checkpoint (epoch 2000) was scored
+  once against label propagation (`results/a6/run1_*`). That is a first look and does not decide A6.

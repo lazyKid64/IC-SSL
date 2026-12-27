@@ -14,6 +14,7 @@ Checked against arXiv:2512.15934v2 and `Jason-fan20/ICL_Semi` at commit `8a64708
 | 7 | ICL head depth | One layer unless stated (Remark 6) | Config 7, the one in the README, uses two layers | Run |
 | 8 | Exact Laplacian or adjacency as input | - | `forward(real_lap=..., real_adj=...)` changes nothing in the features; only `real_ev` does | Run |
 | 9 | Order of points | Not mentioned | Swiss-roll points come sorted along the roll, and the model has per-position weights | Run |
+| 10 | Training stability | Not mentioned | No gradient clipping and no check for overflow. On a T4, seed 0 turned into NaN at epoch 2051 of 3001 and never recovered (patch 0009) | Run |
 
 Smaller points: `data/swiss_roll.py` returns labels from a freshly drawn roll (94.7 % agree with the
 right ones). This does not reach `run_image.sh`, which recomputes labels from the graph's own points.

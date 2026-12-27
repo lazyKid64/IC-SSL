@@ -28,6 +28,7 @@ The authors' repository has no licence file, so their code is fetched and patche
 | 0006 | Vectorises the k-NN graph loops | No: generated data are identical |
 | 0007 | Uses the label threshold given on the command line | **Yes**, see `docs/paper_vs_code.md` |
 | 0008 | Generates batches in a temporary folder; saves the last epoch of each stage | No: data are identical, only the order of random draws differs |
+| 0009 | Skips an update when its gradient overflows; logs the gradient norm | Only after an overflow, which used to ruin the model for good |
 
 ## Run
 
@@ -43,7 +44,7 @@ python ablations/plot_a6.py results/a6/cylinder_accuracy.csv
 python -m pytest tests
 ```
 
-On Kaggle, run `kaggle/train_cylinder.ipynb` instead: it does the setup, training and scoring for one seed.
+On Kaggle, run `kaggle/train_cylinder.ipynb` instead: it does the setup, training and scoring for three seeds.
 
 `sanity/evaluate.py` scores a checkpoint on a fixed bank of 1,000 unseen contexts.
 
@@ -54,4 +55,5 @@ On Kaggle, run `kaggle/train_cylinder.ipynb` instead: it does the setup, trainin
 - `ablations/`: one script per ablation, plus the shared statistics
 - `kaggle/`: training notebook for a free Kaggle T4
 - `results/a6/`: accuracy of the classical methods and the Poisson-Laplace comparison
+- `results/fig4a/`: scores and logs of the full cylinder runs (`run1_*` broke down at epoch 2051)
 - `results/sanity/`: numbers and figures from the sanity checks (`pilot_*` is the short 101 + 301 epoch cylinder run)

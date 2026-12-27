@@ -1,0 +1,37 @@
+From 87cf97237af968fd66362e5937dfe99b2ca256fa Mon Sep 17 00:00:00 2001
+From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 04:34:33 +0000
+Subject: [PATCH 9/9] Skip an update when its gradient overflows, and log the
+ gradient norm
+
+Updates with a finite gradient are unchanged.
+---
+ train_image.py | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/train_image.py b/train_image.py
+index 9a0d730..f919b59 100644
+--- a/train_image.py
++++ b/train_image.py
+@@ -1745,7 +1745,12 @@ def train_end_to_end_lap_pe_icl(
+         total_loss = total_loss
+         # Backward pass and optimization
+         total_loss.backward()
+-        optimizer.step()
++        # An infinite limit clips nothing; it only measures the gradient. One overflow would turn all weights into NaN.
++        grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), float("inf")).item()
++        if np.isfinite(grad_norm):
++            optimizer.step()
++        else:
++            print(f"Epoch {epoch}: skipped the update, the gradient overflowed")
+         
+         # Log metrics
+         losses_over_time.append(total_loss.item())
+@@ -1763,6 +1768,7 @@ def train_end_to_end_lap_pe_icl(
+                 "pe_loss": pe_loss.item(),
+                 "icl_query_loss": icl_query_loss.item(),
+                 "icl_query_acc": icl_query_acc.item(),
++                "grad_norm": grad_norm,
+                 "positive_fraction": labels_tensor.float().mean().item(),
+                 "seconds": time.time() - epoch_start,
+             })

@@ -1,7 +1,7 @@
 From da14c41ebfb82cd2b4ca036eab7deda0f9294159 Mon Sep 17 00:00:00 2001
 From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 19:44:02 +0000
-Subject: [PATCH 4/8] Write a per-epoch CSV log and a checkpoint every 250
+Subject: [PATCH 4/9] Write a per-epoch CSV log and a checkpoint every 250
  epochs
 
 ---
