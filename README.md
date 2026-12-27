@@ -41,6 +41,11 @@ bash scripts/train_cylinder.sh 0    # full Fig. 4a run for one seed; meant for a
 # A6: classical baselines (about a minute on a CPU)
 python ablations/a6_classical_baselines.py --code external/ICL_Semi --bank results/banks/cylinder.pt --out results/a6
 python ablations/plot_a6.py results/a6/cylinder_accuracy.csv
+
+# After training: A6 against the Transformer, and A1
+python ablations/a6_against_transformer.py results/a6/cylinder_per_context.npz <out.csv> <seed 0 e2e.npy> ...
+python ablations/a1_label_frequency.py --code external/ICL_Semi --bank results/banks/cylinder.pt --prefixes "<prefix>,..." --out results/a1
+
 python -m pytest tests
 ```
 
