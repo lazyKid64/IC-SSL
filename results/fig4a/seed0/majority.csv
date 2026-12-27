@@ -1,0 +1,14 @@
+model,labelled_points,accuracy,ci95_half_width
+majority,3,0.5433,0.0076
+majority,6,0.5737,0.0067
+majority,9,0.5575,0.0073
+majority,12,0.5842,0.0062
+majority,15,0.574,0.0067
+majority,18,0.5891,0.006
+majority,21,0.5814,0.0065
+majority,24,0.5925,0.0059
+majority,27,0.5851,0.0064
+majority,30,0.5928,0.006
+majority,33,0.5905,0.0061
+majority,36,0.5926,0.0061
+majority,39,0.5898,0.0063

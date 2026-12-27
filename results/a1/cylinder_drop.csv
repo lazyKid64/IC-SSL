@@ -1,0 +1,21 @@
+classifier,quantity,mean,ci_low,ci_high,p,compared_with_zero
+exact4_linear,drop,0.2892,0.2814,0.2969,0.0001,higher
+exact4_linear,drop minus exact4_linear,0.0,0.0,0.0,1.0,same
+exact4_rbf,drop,0.073,0.0677,0.0784,0.0001,higher
+exact4_rbf,drop minus exact4_linear,-0.2163,-0.224,-0.2083,0.0001,lower
+exact16_linear,drop,0.0117,0.0077,0.0156,0.0001,same
+exact16_linear,drop minus exact4_linear,-0.2775,-0.2856,-0.2693,0.0001,lower
+raw_rbf,drop,0.0156,0.012,0.0191,0.0001,same
+raw_rbf,drop minus exact4_linear,-0.2736,-0.2815,-0.2657,0.0001,lower
+seed0,drop,0.0557,0.0463,0.0651,0.0001,higher
+seed0,drop minus exact4_linear,-0.2335,-0.2441,-0.2226,0.0001,lower
+seed0_head,drop,0.044,0.0355,0.0526,0.0001,higher
+seed0_head,drop minus exact4_linear,-0.2452,-0.2549,-0.2351,0.0001,lower
+seed1,drop,0.0511,0.0422,0.0601,0.0001,higher
+seed1,drop minus exact4_linear,-0.2381,-0.2484,-0.2275,0.0001,lower
+seed1_head,drop,0.0411,0.0323,0.0498,0.0001,higher
+seed1_head,drop minus exact4_linear,-0.2481,-0.2582,-0.238,0.0001,lower
+seed2,drop,0.0277,0.0195,0.0358,0.0001,higher
+seed2,drop minus exact4_linear,-0.2615,-0.2727,-0.2507,0.0001,lower
+seed2_head,drop,0.0284,0.0197,0.0368,0.0001,higher
+seed2_head,drop minus exact4_linear,-0.2608,-0.272,-0.2498,0.0001,lower

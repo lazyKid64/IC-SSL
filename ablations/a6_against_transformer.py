@@ -22,7 +22,7 @@ def main():
     rows = []
     for path in transformers:
         for count, row in zip(["mean", *LABEL_COUNTS], compare(np.load(path), label_propagation), strict=True):
-            rows.append([path.stem, count, *row, row[2] < MARGIN])
+            rows.append([path.parent.name, count, *row, row[2] < MARGIN])
     header = ["model", "labelled_points", "difference", "ci_low", "ci_high", "p", "transformer_is"]
     write_csv(out, [*header, "label_propagation_matches_or_beats"], rows)
 
