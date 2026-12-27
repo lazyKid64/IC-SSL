@@ -10,6 +10,9 @@ Reproduction of Fan et al., *In-Context Semi-Supervised Learning* (ICLR 2026,
 - **A6:** label propagation matches or beats all three trained models at every label count.
 - **A1:** the features hold two of the first eigenvectors, not four. The accuracy cliff is between j = 3 and j = 4,
   one pattern earlier than predicted. The features show the position around the cylinder but not the height.
+- **A2:** no steady approach to the eigenvectors. Almost all of the progress comes in the first of 24 passes.
+- **A4(a):** mixed. Blurring 75 % of the unlabelled points costs 1.9, 3.6 and 0.0 points. Label propagation loses only
+  0.7, so the cylinder is a weak test of this question.
 
 The pre-registration was locked in commit [`56fe671`](https://github.com/lazyKid64/IC-SSL/blob/56fe67167e2f8494f3960c7e735d730ea6fd1fcc/PREREGISTRATION.md),
 before the first ablation was run.
@@ -52,6 +55,8 @@ python ablations/plot_a6.py results/a6/cylinder_accuracy.csv
 python reproduction/fig4a.py --code external/ICL_Semi --bank results/banks/cylinder.pt --out results/fig4a
 python ablations/a6_against_transformer.py results/a6/cylinder_per_context.npz <out.csv> results/fig4a/seed*/e2e.npy
 python ablations/a1_label_frequency.py --code external/ICL_Semi --bank results/banks/cylinder.pt --prefixes "<prefix>,..." --out results/a1
+python ablations/a4a_corrupt_unlabelled.py  (same options, --out results/a4a)
+python ablations/a2_layer_trace.py          (same options, --out results/a2)
 
 python -m pytest tests
 ```
@@ -68,6 +73,7 @@ On Kaggle, run `kaggle/train_cylinder.ipynb` instead: it does the setup, trainin
 - `reproduction/`: the paper's figures redrawn from our runs
 - `kaggle/`: training notebook for a free Kaggle T4
 - `results/a1/`: accuracy for every eigenvector pattern
+- `results/a2/`, `results/a4a/`: angles per pass; accuracy with replaced points
 - `results/a6/`: accuracy of the classical methods and the Poisson-Laplace comparison
 - `results/fig4a/`: scores and logs of the full cylinder runs for three seeds (`run1_*` broke down at epoch 2051)
 - `results/sanity/`: numbers and figures from the sanity checks (`pilot_*` is the short 101 + 301 epoch cylinder run)
