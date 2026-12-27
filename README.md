@@ -34,6 +34,7 @@ The authors' repository has no licence file, so their code is fetched and patche
 | 0007 | Uses the label threshold given on the command line | **Yes**, see `docs/paper_vs_code.md` |
 | 0008 | Generates batches in a temporary folder; saves the last epoch of each stage | No: data are identical, only the order of random draws differs |
 | 0009 | Skips an update when its gradient overflows; logs the gradient norm | Only after an overflow, which used to ruin the model for good |
+| 0010 | Adds the random scale, rotation and shift of the paper's App. D, off by default (`RANDOM_TRANSFORMS=1`) | Only when switched on |
 
 ## Run
 

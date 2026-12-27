@@ -1,8 +1,8 @@
 From c9685aad8e44a5d3df5c1391f1b13e3c18fc596a Mon Sep 17 00:00:00 2001
 From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 19:47:28 +0000
-Subject: [PATCH 7/9] Use the label threshold given on the command line (it was
- ignored)
+Subject: [PATCH 07/10] Use the label threshold given on the command line (it
+ was ignored)
 
 ---
  data/product_manifold.py | 2 ++

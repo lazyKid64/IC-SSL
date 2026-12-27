@@ -6,6 +6,7 @@ Modes:
   majority  predict the more common class among the labelled points (no checkpoint used)
 
 Accuracies per context are saved next to --out as .npy, for paired comparisons.
+With --transforms 1, every context is randomly scaled, rotated and shifted first (paper, App. D).
 --prefix is the checkpoint path without the _lap.pth, _pe.pth and _icl.pth endings.
 
 Usage: python sanity/evaluate.py --code external/ICL_Semi --bank results/banks/cylinder.pt \\
@@ -51,10 +52,14 @@ def majority_predictions(labels, order, m):
 
 @torch.no_grad()
 def main():
-    args = parse_args(__doc__, bank=None, mode=None, prefix="", manifold="cylinder", contexts=1000)
+    args = parse_args(__doc__, bank=None, mode=None, prefix="", manifold="cylinder", contexts=1000, transforms=0)
     if args.mode not in ("e2e", "eig", "majority"):
         raise SystemExit(f"unknown mode: {args.mode}")
     bank = load_bank(Path(args.bank), args.manifold, args.contexts)
+    if args.transforms:
+        from data.transforms import random_transforms
+
+        bank["points"] = random_transforms(bank["points"], BANK_EPOCH)
     labels, order = bank["labels"], bank["order"]
     position = torch.arange(labels.shape[1]).expand_as(labels)
 

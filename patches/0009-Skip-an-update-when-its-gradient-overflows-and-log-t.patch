@@ -1,7 +1,7 @@
 From 87cf97237af968fd66362e5937dfe99b2ca256fa Mon Sep 17 00:00:00 2001
 From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
 Date: Sun, 27 Dec 2026 04:34:33 +0000
-Subject: [PATCH 9/9] Skip an update when its gradient overflows, and log the
+Subject: [PATCH 09/10] Skip an update when its gradient overflows, and log the
  gradient norm
 
 Updates with a finite gradient are unchanged.

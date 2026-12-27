@@ -133,3 +133,10 @@ overflowed on one batch, the gradient became NaN, and the authors' code still ap
   reported for each seed.
 - The broken run stays in the repo as `results/fig4a/run1_*`. Its last healthy checkpoint (epoch 2000) was scored
   once against label propagation (`results/a6/run1_*`). That is a first look and does not decide A6.
+
+### 27 December 2026, after the three-seed cylinder results
+
+Fig. 4a did not reproduce with the released generator. The paper (App. D) scales every shape by 0.02-0.1, rotates it
+about the z axis and shifts it by up to 1 in x and y; the released generator does not. A second three-seed run adds
+these transforms (patch 0010). It is a follow-up chosen after seeing the first results, so it is labelled
+exploratory, and both runs are reported. The same criterion as above decides whether it reproduces Fig. 4a.

@@ -1,0 +1,73 @@
+From b1b86e397cec7ec8a3d8dcf2b83270f356eaf3d9 Mon Sep 17 00:00:00 2001
+From: lazyKid64 <251556728+lazyKid64@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 13:37:43 +0000
+Subject: [PATCH 10/10] Optionally apply the paper's random scale, rotation and
+ shift (RANDOM_TRANSFORMS=1)
+
+---
+ data/transforms.py | 26 ++++++++++++++++++++++++++
+ train_image.py     |  4 ++++
+ 2 files changed, 30 insertions(+)
+ create mode 100644 data/transforms.py
+
+diff --git a/data/transforms.py b/data/transforms.py
+new file mode 100644
+index 0000000..522bbd3
+--- /dev/null
++++ b/data/transforms.py
+@@ -0,0 +1,26 @@
++"""The random scale, rotation and shift that the paper applies to every context (App. D). The released generator omits it.
++
++The ranges are those of the unused `scale_factor`, `theta` and `translation` code in data/cylinder.py."""
++
++import math
++
++import torch
++
++SCALE = (0.02, 0.1)
++SHIFT = (-1.0, 1.0)
++
++
++def random_transforms(points, seed):
++    """Scale each context, rotate it about the z axis and shift it in the xy plane. Has its own random stream."""
++    if points.shape[2] != 3:
++        raise ValueError("expected 3D points: one shape, not a product of shapes")
++    rng = torch.Generator().manual_seed(seed)
++
++    def uniform(low, high, *shape):
++        return low + (high - low) * torch.rand(len(points), *shape, generator=rng, dtype=points.dtype)
++
++    angle = uniform(0, 2 * math.pi)
++    zero, one = torch.zeros_like(angle), torch.ones_like(angle)
++    rotation = torch.stack([angle.cos(), -angle.sin(), zero, angle.sin(), angle.cos(), zero, zero, zero, one], dim=1)
++    shift = torch.cat([uniform(*SHIFT, 1, 2), torch.zeros(len(points), 1, 1, dtype=points.dtype)], dim=2)
++    return uniform(*SCALE, 1, 1) * points @ rotation.view(-1, 3, 3) + shift
+diff --git a/train_image.py b/train_image.py
+index f919b59..eb0ad92 100644
+--- a/train_image.py
++++ b/train_image.py
+@@ -40,6 +40,7 @@ from data.cylinder import get_or_generate_data_cylinder
+ from data.FlatTorus import get_or_generate_data_torus
+ from data.cone import get_or_generate_data_cone
+ from data.product_manifold import get_or_generate_data_product
++from data.transforms import random_transforms
+ from data.image_data_scale import get_or_generate_data_image
+ # get_or_generate_data_cone
+ from utils.training import TrainingLogger, train_logistic_regression, train_rkhs_classifier,train_vectorized_logistic_regression,train_vectorized_rkhs_classifier
+@@ -1342,6 +1343,7 @@ def random_reorder_data_simple(raw_data, real_lap, labels_tensor, real_adj, labe
+ 
+ 
+ CKPT_EVERY = int(os.environ.get("CKPT_EVERY", 250))
++RANDOM_TRANSFORMS = os.environ.get("RANDOM_TRANSFORMS", "0") == "1"
+ 
+ 
+ def generate_batch(device, **settings):
+@@ -1351,6 +1353,8 @@ def generate_batch(device, **settings):
+     """
+     with tempfile.TemporaryDirectory() as folder:
+         batch = get_or_generate(device=torch.device("cpu"), data_dir=folder, **settings)
++    if RANDOM_TRANSFORMS:
++        batch = (random_transforms(batch[0], seed=settings["epoch"]), *batch[1:])
+     return tuple(item.to(device) if torch.is_tensor(item) else item for item in batch)
+ 
+ 
